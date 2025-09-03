@@ -1,0 +1,123 @@
+
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Elite Wifi - Buy a voucher</title>
+<meta http-equiv="pragma" content="no-cache" />
+<meta http-equiv="expires" content="-1" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0" />
+<link rel="stylesheet" href="login.css" media="screen">
+<style>
+/* Inline minimal add-ons for card grid */
+.plans{max-width:960px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px;padding:0 16px}
+.plan{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:18px;text-align:center;color:#e6f0ff;box-shadow:0 8px 24px rgba(0,0,0,0.2)}
+.plan h3{margin:6px 0 8px 0;font-size:18px;font-weight:700;color:#eaf4ff}
+.price{font-size:26px;font-weight:800;background:linear-gradient(135deg,#7ed8ff,#46a8ff);-webkit-background-clip:text;background-clip:text;color:transparent;margin:6px 0 14px 0}
+.cta{display:block;margin:10px auto 0 auto;width:100%;max-width:220px;height:44px;border:none;border-radius:12px;background:linear-gradient(135deg,#7ed8ff,#46a8ff);color:#00172b;font-weight:700;letter-spacing:.5px;cursor:pointer;box-shadow:0 8px 18px rgba(0,143,255,0.35)}
+.cta:hover{background:linear-gradient(135deg,#92e0ff,#59b1ff)}
+.back{display:block;text-align:center;margin:20px auto 0 auto;color:#7db7ff;text-decoration:underline}
+</style>
+</head>
+<body class='login'>
+<form class="vertical-form" onsubmit="return false;">
+<legend>
+<img class="logo" src="logo.png" width="220px" alt="Elite Wifi" />
+Elite Wifi - Buy a voucher
+</legend>
+
+<div style="max-width:400px;margin:0 auto 30px auto;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:20px;text-align:center">
+  <h3 style="margin:0 0 15px 0;color:#eaf4ff;font-size:18px">Check Your Last Voucher</h3>
+  <input type="tel" placeholder="Enter phone number" style="width:100%;max-width:280px;height:44px;border:1px solid rgba(255,255,255,0.18);border-radius:12px;background:rgba(255,255,255,0.06);color:#e6f0ff;font-size:16px;text-align:center;margin-bottom:12px" id="phoneCheck">
+  <button onclick="checkVoucher()" style="width:100%;max-width:280px;height:44px;border:none;border-radius:12px;background:linear-gradient(135deg,#7ed8ff,#46a8ff);color:#00172b;font-weight:700;cursor:pointer">Check Voucher</button>
+  <div id="voucherResult" style="margin-top:15px;padding:12px;border-radius:8px;display:none"></div>
+</div>
+
+<div class="plans">
+  <div class="plan">
+    <h3>7 Hours</h3>
+    <div class="price">UGX 1,000</div>
+    <button class="cta" onclick="startPayment('7h')">Buy 7 Hours</button>
+  </div>
+  <div class="plan">
+    <h3>Daily</h3>
+    <div class="price">UGX 1,500</div>
+    <button class="cta" onclick="startPayment('daily')">Buy Daily</button>
+  </div>
+  <div class="plan">
+    <h3>Weekly</h3>
+    <div class="price">UGX 9,000</div>
+    <button class="cta" onclick="startPayment('weekly')">Buy Weekly</button>
+  </div>
+  <div class="plan">
+    <h3>Monthly</h3>
+    <div class="price">UGX 30,000</div>
+    <button class="cta" onclick="startPayment('monthly')">Buy Monthly</button>
+  </div>
+  <div class="plan">
+    <h3>Semester</h3>
+    <div class="price">UGX 90,000</div>
+    <button class="cta" onclick="startPayment('semester')">Buy Semester</button>
+  </div>
+</div>
+
+<a href="login.html" class="back">Back to login</a>
+
+</form>
+
+<script>
+function checkVoucher() {
+  const phone = document.getElementById('phoneCheck').value.trim();
+  const resultDiv = document.getElementById('voucherResult');
+  
+  if (!phone) {
+    resultDiv.style.display = 'block';
+    resultDiv.style.background = 'rgba(255,64,64,0.1)';
+    resultDiv.style.border = '1px solid rgba(255,64,64,0.4)';
+    resultDiv.style.color = '#ff6b6b';
+    resultDiv.innerHTML = 'Please enter a phone number';
+    return;
+  }
+  
+  // Simulate API call - replace with actual backend integration
+  resultDiv.style.display = 'block';
+  resultDiv.style.background = 'rgba(88,175,92,0.1)';
+  resultDiv.style.border = '1px solid rgba(88,175,92,0.4)';
+  resultDiv.style.color = '#7cd992';
+  resultDiv.innerHTML = `
+    <strong>Last Voucher for ${phone}:</strong><br>
+    Type: Daily Voucher<br>
+    Code: ELITE-${Math.random().toString(36).substr(2, 8).toUpperCase()}<br>
+    Expires: ${new Date(Date.now() + 24*60*60*1000).toLocaleDateString()}<br>
+    Status: Active
+  `;
+  
+  // TODO: Replace with actual API call:
+  // fetch('/api/check-voucher', { method: 'POST', body: JSON.stringify({phone}) })
+  //   .then(response => response.json())
+  //   .then(data => { /* display result */ });
+}
+
+async function startPayment(plan){
+  const phone = prompt('Enter your Mobile Money phone number (e.g., 0706807724):\n\nYou will be prompted to enter your PIN to authorize the payment.');
+  if(!phone) return;
+  if(!/^0\d{9}$/.test(phone.trim()) && !/^\+256\d{9}$/.test(phone.trim())){
+    alert('Please enter a valid Uganda phone number (e.g., 0706807724)');
+    return;
+  }
+  try{
+    const res = await fetch('http://localhost:5000/api/payments/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone: phone.trim(), plan})});
+    const data = await res.json();
+    if(!res.ok){ alert(data.error || 'Failed to create payment'); return; }
+    // Redirect to payment checkout (Marz Pay will prompt for PIN)
+    window.location.href = data.checkoutUrl;
+  }catch(e){
+    alert('Network error: ' + e.message);
+  }
+}
+</script>
+
+</body>
+</html>
+
