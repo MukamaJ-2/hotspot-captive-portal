@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Elite Wifi - Payment Success</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="stylesheet" href="login.css" media="screen">
+</head>
+<body class='login'>
+<form class="vertical-form" onsubmit="return false;">
+<legend>
+<img class="logo" src="logo.png" width="220px" alt="Elite Wifi" />
+Payment successful
+</legend>
+
+<div id="status" style="text-align:center;color:#eaf4ff;margin-bottom:16px">Processing your payment...</div>
+<div id="paymentBox" style="display:none;text-align:center;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:18px;color:#e6f0ff;margin-bottom:16px">
+  <div style="font-size:18px;font-weight:700">Complete Payment</div>
+  <div style="margin:12px 0;color:#9db7d6">Click below to complete your payment</div>
+  <button id="openPayment" class="cta" style="height:44px;border:none;border-radius:12px;background:linear-gradient(135deg,#7ed8ff,#46a8ff);color:#00172b;font-weight:700;cursor:pointer;margin-right:8px">Open Payment</button>
+  <button id="checkStatus" class="cta" style="height:44px;border:none;border-radius:12px;background:linear-gradient(135deg,#7ed8ff,#46a8ff);color:#00172b;font-weight:700;cursor:pointer">Check Status</button>
+</div>
+<div id="voucherBox" style="display:none;text-align:center;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:18px;color:#e6f0ff">
+  <div style="font-size:18px;font-weight:700">Your voucher</div>
+  <div id="voucherCode" style="font-size:22px;margin:8px 0 12px 0;color:#7ed8ff"></div>
+  <button id="loginNow" class="cta" style="height:44px;border:none;border-radius:12px;background:linear-gradient(135deg,#7ed8ff,#46a8ff);color:#00172b;font-weight:700;cursor:pointer">Login now</button>
+  <a href="login.html" class="back" style="display:block;margin-top:10px">Go to login</a>
+  <div id="note" style="margin-top:12px;color:#9db7d6">A copy has been sent to your phone if SMS is enabled.</div>
+</div>
+
+</form>
+
+<script>
+function qs(key){return new URLSearchParams(location.search).get(key)}
+let paymentUrl = null;
+let pollInterval = null;
+
+async function loadPaymentInfo(){
+  const paymentId = qs('paymentId');
+  if(!paymentId){ 
+    document.getElementById('status').textContent = 'Missing payment ID'; 
+    return; 
+  }
+  
+  try{
+    const res = await fetch(`http://localhost:5000/api/payments/${paymentId}`);
+    const data = await res.json();
+    if(!res.ok){ 
+      document.getElementById('status').textContent = data.error || 'Payment not found'; 
+      return; 
+    }
+    
+    if(data.status === 'success'){
+      await confirmPayment();
+    } else if(data.status === 'pending'){
+      document.getElementById('paymentBox').style.display = 'block';
+      paymentUrl = data.checkout_url || '#';
+      startPolling();
+    } else if(data.status === 'failed'){
+      document.getElementById('status').textContent = 'Payment failed. Please try again.';
+    }
+  }catch(e){
+    document.getElementById('status').textContent = 'Network error';
+  }
+}
+
+function startPolling(){
+  pollInterval = setInterval(async () => {
+    const paymentId = qs('paymentId');
+    try{
+      const res = await fetch(`http://localhost:5000/api/payments/${paymentId}`);
+      const data = await res.json();
+      if(data.status === 'success'){
+        clearInterval(pollInterval);
+        await confirmPayment();
+      } else if(data.status === 'failed'){
+        clearInterval(pollInterval);
+        document.getElementById('status').textContent = 'Payment failed. Please try again.';
+      }
+    }catch(e){}
+  }, 3000);
+}
+
+async function confirmPayment(){
+  const paymentId = qs('paymentId');
+  try{
+    const res = await fetch('http://localhost:5000/api/payments/confirm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paymentId})});
+    const data = await res.json();
+    if(!res.ok){ 
+      const msg = data && data.error ? data.error : 'Failed to assign voucher';
+      if (msg.includes('payment not verified')) {
+        document.getElementById('status').innerHTML = 'Payment not verified yet. Please complete the Mobile Money authorization on your phone. If you already paid, wait a moment or click Check Status.';
+        document.getElementById('paymentBox').style.display = 'block';
+      } else if (msg.includes('payment not successful')) {
+        document.getElementById('status').textContent = 'Payment pending. Authorize with your Mobile Money PIN on your phone.';
+        document.getElementById('paymentBox').style.display = 'block';
+      } else if (msg.includes('no vouchers available')) {
+        document.getElementById('status').textContent = 'No vouchers available for this plan. Please contact support.';
+      } else {
+        document.getElementById('status').textContent = msg;
+      }
+      return; 
+    }
+    document.getElementById('status').style.display='none';
+    document.getElementById('paymentBox').style.display='none';
+    document.getElementById('voucherBox').style.display='block';
+    document.getElementById('voucherCode').textContent = data.code;
+    document.getElementById('loginNow').onclick = function(){
+      location.href = 'login.html?voucher='+encodeURIComponent(data.code);
+    };
+  }catch(e){
+    document.getElementById('status').textContent = 'Network error';
+  }
+}
+
+// Event listeners
+document.getElementById('openPayment').onclick = function(){
+  if(paymentUrl) window.open(paymentUrl, '_blank');
+};
+
+document.getElementById('checkStatus').onclick = function(){
+  loadPaymentInfo();
+};
+
+// Start on page load
+loadPaymentInfo();
+</script>
+
+</body>
+</html>
+
